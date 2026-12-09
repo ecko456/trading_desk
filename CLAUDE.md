@@ -15,13 +15,14 @@ s vlastním `CLAUDE.md` a pracuje se na nich v samostatných sessions.
 |---|---|---|---|
 | **Trading Desk (tady)** | `ecko456/trading_desk` | vlastní subdoména (dřív `/trading/`) | `/root/trading_desk` |
 | Odměny, verze 2 | `ecko456/odmeny_v2` | vlastní subdoména (dřív `/odmeny_v2/`) | `/root/odmeny_v2` |
-| Odměny, ostrá verze 1.0 | `ecko456/odmeny` | ze serveru se maže (9. 12. 2026) | — |
-| Evidence toku dílů | `ecko456/evidence_toku_dilu` | ze serveru se maže (9. 12. 2026) | — |
+| Odměny, ostrá verze 1.0 | `ecko456/odmeny` | ze serveru smazané 9. 12. 2026 | — |
+| Evidence toku dílů | `ecko456/evidence_toku_dilu` | ze serveru smazaná 9. 12. 2026 | — |
 
 - Subdomény, bránu s heslem (seznam povolených IP) a certifikát nastavuje `deploy/rozcestnik.sh`
   v repozitáři `odmeny_v2`. Brána chrání celou adresu Trading Desku, i `atas.php` a `hr.php`.
-- Odměny 1.0 a Evidence toku dílů uživatel 9. 12. 2026 dostal příkazy na odstranění ze serveru
-  (nejdřív archiv dat do `/root`). Repozitáře na GitHubu zůstávají. Po odstranění nefunguje
+- Odměny 1.0 a Evidence toku dílů uživatel 9. 12. 2026 ze serveru smazal (kód, data, conf, cron
+  Evidence, klony v `/root`). Data jsou v archivu `/root/archiv-odmeny1-evidence-2026-12-09.tar.gz`
+  (Odměny 1.0 šifrované). Repozitáře na GitHubu zůstávají. Po odstranění nefunguje
   `ODMENY_KOPIE=1` v instalaci Odměn v2 (kopírovala ostrá data z 1.0).
 
 Když uživatel v téhle session chce něco v Odměnách, připomeň mu, ať otevře session
