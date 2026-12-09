@@ -197,6 +197,23 @@ class CtraderTests(unittest.TestCase):
         self.mock.state.echo_state = True
         self.assertEqual(self.connect()["ctrader"], "connected")
 
+    def test_start_from_foreign_page_is_refused(self):
+        # Cizí stránka by jinak mohla členovi založit start a hned po něm podstrčit návrat s kódem k cizímu účtu.
+        self.configure()
+        request = urllib.request.Request(self.server.base + "/ctrader.php?start=1", headers={"Sec-Fetch-Site": "cross-site"})
+        with self.client.opener.open(request, timeout=30) as response:
+            response.read()
+            self.assertEqual(parse_qs(urlparse(response.geturl()).query)["ctrader"], ["state"])
+        with self.client.opener.open(urllib.request.Request(self.server.base + "/ctrader.php?code=good-code"), timeout=30) as response:
+            response.read()
+            self.assertEqual(parse_qs(urlparse(response.geturl()).query)["ctrader"], ["state"])
+        self.assertEqual(self.state()["accounts"], [])
+        # Z aplikace (same-origin) napojení projde.
+        request = urllib.request.Request(self.server.base + "/ctrader.php?start=1", headers={"Sec-Fetch-Site": "same-origin"})
+        with self.client.opener.open(request, timeout=60) as response:
+            response.read()
+            self.assertEqual(parse_qs(urlparse(response.geturl()).query)["ctrader"], ["connected"])
+
     def test_expiring_access_is_refreshed(self):
         self.configure()
         self.mock.state.expires_in = 100

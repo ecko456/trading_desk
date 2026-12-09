@@ -163,7 +163,7 @@ function priceLadder(snapshot) {
   (snapshot.dinapoli?.clusters || []).forEach(cluster => push((Number(cluster.low) + Number(cluster.high)) / 2, 'cluster', `${dnClusterLabel(cluster)} · ${dnClusterMembers(cluster, ' + ')}`));
   if (rows.length < 2) return '';
   rows.sort((a, b) => b.price - a.price);
-  return `<p class="snap-section-title">Mapa ceny</p><div class="snap-ladder">${rows.slice(0, 18).map(row => `<div class="ladder-row" data-tone="${row.tone}"><b>${snapNumber(row.price)}</b><i></i><span>${escapeHtml(row.label)}</span></div>`).join('')}</div>`;
+  return `<p class="snap-section-title">Mapa ceny</p><div class="snap-ladder">${rows.slice(0, 18).map(row => `<div class="ladder-row" data-tone="${escapeHtml(row.tone)}"><b>${snapNumber(row.price)}</b><i></i><span>${escapeHtml(row.label)}</span></div>`).join('')}</div>`;
 }
 
 function renderCustomReadable(rows) {

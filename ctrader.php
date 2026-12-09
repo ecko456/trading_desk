@@ -50,6 +50,12 @@ if (!ctrader_configured()) {
 }
 
 if (isset($_GET['start'])) {
+    // Přihlášení smí začít jen z aplikace (tlačítko Napojit cTrader). Jinak by cizí stránka mohla
+    // členovi založit start a hned po něm podstrčit návrat s kódem k cizímu účtu.
+    $site = strtolower((string)($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
+    if ($site !== '' && $site !== 'same-origin' && $site !== 'none') {
+        ctrader_back('state');
+    }
     $state = bin2hex(random_bytes(24));
     ctrader_state_cookie($state . '.' . (int)$user['id'], time() + 900);
     header('Cache-Control: no-store');

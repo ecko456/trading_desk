@@ -87,6 +87,53 @@ class AuditHttpTests(unittest.TestCase):
         with opener.open(urllib.request.Request(self.server.base + "/api.php?action=health", headers={"X-Forwarded-Proto": "https"})) as response:
             self.assertIn("max-age=", response.headers.get("Strict-Transport-Security", ""))
 
+    def test_health_hides_details_from_strangers(self):
+        import urllib.request
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(urllib.request.Request(self.server.base + "/api.php?action=health")) as response:
+            public = json.loads(response.read())
+        self.assertTrue(public["ok"])
+        self.assertIn("version", public)
+        for key in ("database", "encryption", "base"):
+            self.assertNotIn(key, public)
+        status, member = self.client.api("GET", "health")
+        self.assertEqual(status, 200)
+        self.assertEqual(member["database"], "ok")
+
+    def test_pages_and_images_send_strict_headers(self):
+        import urllib.request
+        with self.client.opener.open(urllib.request.Request(self.server.base + "/"), timeout=30) as response:
+            response.read()
+            policy = response.headers["Content-Security-Policy"]
+        for part in ("object-src 'none'", "base-uri 'self'", "script-src 'self'"):
+            self.assertIn(part, policy)
+        trade = self.trade()
+        status, result = self.client.request("POST", "/api.php?action=upload", upload_body({"trade_id": trade["id"], "role": "after"}))
+        self.assertEqual(status, 201, result)
+        with self.client.opener.open(urllib.request.Request(self.server.base + "/file.php?id=" + result["id"]), timeout=30) as response:
+            response.read()
+            self.assertEqual(response.headers["Content-Type"], "image/png")
+            self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+            self.assertIn("sandbox", response.headers["Content-Security-Policy"])
+
+    def test_zone_and_idea_direction_is_whitelisted(self):
+        # Směr zóny jde ve sdíleném náhledu na nástěnku ostatním členům; nesmí to být libovolný text.
+        status, plan = self.client.api("POST", "plan", {
+            "plan_type": "daily", "plan_date": "2026-09-05", "market": "ES", "session": "Intraday",
+            "zones": [
+                {"name": "Podsunutá", "direction": '"><a href="https://example.com">x</a>', "price_low": 5000, "price_high": 5010},
+                {"name": "Obě strany", "direction": "both", "price_low": 5020, "price_high": 5030},
+                {"name": "Short", "direction": "short", "price_low": 5040, "price_high": 5050},
+            ],
+            "ideas": [
+                {"name": "Nápad", "direction": "<b>long</b>", "entry_price": 5005},
+                {"name": "Long", "direction": "long", "entry_price": 5025},
+            ],
+        })
+        self.assertEqual(status, 200, plan)
+        self.assertEqual([zone["direction"] for zone in plan["zones"]], ["", "both", "short"])
+        self.assertEqual([idea["direction"] for idea in plan["ideas"]], ["", "long"])
+
     def test_dinapoli_levels_are_capped(self):
         levels = [{"timeframe": "H1", "kind": "F5", "price": 100 + i * 10} for i in range(120)]
         status, plan = self.client.api("POST", "plan", {"plan_type": "daily", "plan_date": "2026-09-04", "market": "ES", "session": "Intraday", "dn_levels": levels})

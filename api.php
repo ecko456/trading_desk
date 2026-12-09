@@ -36,16 +36,16 @@ if ($method === 'POST' && $_POST === [] && $_FILES === [] && (int)($_SERVER['CON
 
 try {
     if ($action === 'health' && $method === 'GET') {
-        $integrity = app_db()->query('PRAGMA quick_check')->fetchColumn();
-        json_response([
-            'ok' => true,
-            'app' => 'Trading Desk',
-            'version' => APP_VERSION,
-            'base' => APP_BASE,
-            'database' => (string)$integrity,
-            'encryption' => vault_available(),
-            'time' => utc_now(),
-        ]);
+        $health = ['ok' => true, 'app' => 'Trading Desk', 'version' => APP_VERSION, 'time' => utc_now()];
+        // Kontrola databáze projde celý soubor a podrobnosti o serveru nepatří cizím; dostane je jen přihlášený člen.
+        if (current_user() !== null) {
+            $health += [
+                'base' => APP_BASE,
+                'database' => (string)app_db()->query('PRAGMA quick_check')->fetchColumn(),
+                'encryption' => vault_available(),
+            ];
+        }
+        json_response($health);
     }
 
     /* ---------- bez přihlášení */

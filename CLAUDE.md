@@ -8,30 +8,56 @@ Dokumentace pro uživatele je v `README.md` a `INSTALL.md`.
 
 ## Oddělené projekty
 
-Od 1. 10. 2026 je **tenhle repozitář jen Trading Desk**. Odměny a Evidence toku dílů mají vlastní
-repozitáře s vlastním `CLAUDE.md` a pracuje se na nich v samostatných sessions.
+Od 1. 10. 2026 je **tenhle repozitář jen Trading Desk**. Odměny mají vlastní repozitáře
+s vlastním `CLAUDE.md` a pracuje se na nich v samostatných sessions.
 
-| projekt | repozitář | adresa | klon na serveru |
+| projekt | repozitář | na serveru | klon na serveru |
 |---|---|---|---|
-| **Trading Desk (tady)** | `ecko456/trading_desk` | `/trading/` | `/root/trading_desk` |
-| Odměny, ostrá verze 1.0 | `ecko456/odmeny` | `/odmeny/` | `/root/odmeny` |
-| Odměny, verze 2 | `ecko456/odmeny_v2` | `/odmeny_v2/` | `/root/odmeny_v2` |
-| Evidence toku dílů (od 21. 10. 2026) | `ecko456/evidence_toku_dilu` | `/evidence_toku_dilu/` | `/root/evidence_toku_dilu` |
+| **Trading Desk (tady)** | `ecko456/trading_desk` | vlastní subdoména (dřív `/trading/`) | `/root/trading_desk` |
+| Odměny, verze 2 | `ecko456/odmeny_v2` | vlastní subdoména (dřív `/odmeny_v2/`) | `/root/odmeny_v2` |
+| Odměny, ostrá verze 1.0 | `ecko456/odmeny` | ze serveru se maže (9. 12. 2026) | — |
+| Evidence toku dílů | `ecko456/evidence_toku_dilu` | ze serveru se maže (9. 12. 2026) | — |
+
+- Subdomény, bránu s heslem (seznam povolených IP) a certifikát nastavuje `deploy/rozcestnik.sh`
+  v repozitáři `odmeny_v2`. Brána chrání celou adresu Trading Desku, i `atas.php` a `hr.php`.
+- Odměny 1.0 a Evidence toku dílů uživatel 9. 12. 2026 dostal příkazy na odstranění ze serveru
+  (nejdřív archiv dat do `/root`). Repozitáře na GitHubu zůstávají. Po odstranění nefunguje
+  `ODMENY_KOPIE=1` v instalaci Odměn v2 (kopírovala ostrá data z 1.0).
 
 Když uživatel v téhle session chce něco v Odměnách, připomeň mu, ať otevře session
-nad repozitářem `odmeny_v2` (nebo `odmeny`). U Evidence toku dílů nad `evidence_toku_dilu`.
+nad repozitářem `odmeny_v2`.
 
 Po každé větší práci **aktualizuj sekci „Kde jsme skončili“** a poznámky modulu.
 
 ## Kde jsme skončili
 
-Stav k 22. 11. 2026:
+Stav k 9. 12. 2026:
 
 - Pracovní větev je `claude/elegant-clarke-vl5n7d`. Uživatel z ní nasazuje a do `main` zatím
   sloučená není (přes 20 commitů navíc). Na `main` jsou navíc jen nahrané podklady:
   - `Chart.csv`, vzorek exportu svíček z ATAS;
   - `Hindsight – zadání modulu.docx`.
-- Poslední práce (nástřel náhledu z ATAS, 22. 11. 2026). Uživatel: „indikátor pro atas X, který
+- Poslední práce (bezpečnostní audit, 9. 12. 2026). Uživatel: „Udělej bezpečnostní audit …
+  prověřit bezpečnost trading desku“. Prošlo se přihlášení a relace, CSRF, práva správce,
+  nahrávání a SVG, PDF a záloha, cTrader, veřejné odkazy (ATAS, tep), SQL, vykreslování v JS
+  a Apache. Kritická díra nebyla. Opraveno:
+  - směr zóny a nápadu v náhledu server neověřoval a nástěnka ho v „Mapě ceny“ vkládala do HTML
+    (`data-tone`). Člen tak mohl sdíleným náhledem podstrčit ostatním HTML (odkaz, přesměrování);
+    skripty by zastavila CSP. Teď `enum_value` v `save_plan` a `escapeHtml` ve `static/wall.js`;
+  - `ctrader.php?start` jen z aplikace (`Sec-Fetch-Site` same-origin nebo none). Cizí stránka
+    jinak mohla založit start a podstrčit návrat s kódem k cizímu účtu (cTrader `state` nevrací);
+  - CSP navíc `object-src 'none'; base-uri 'self'`; `file.php` posílá u všech obrázků nosniff
+    a CSP se sandboxem;
+  - `api.php?action=health` bez přihlášení vrací jen ok, verzi a čas (kontrola databáze
+    a podrobnosti jen pro přihlášené);
+  - Apache: `-FollowSymLinks`, nosniff a Referrer-Policy i pro statické soubory (v `IfModule
+    headers_module`), `bootstrap.php` a `router.php` se z webu nespouští (i ve vestavěném routeru).
+  - Testy: `AuditHttpTests` (směr, health, hlavičky), `test_start_from_foreign_page_is_refused`.
+    Ověřeno i na lokálním Apachi v kontejneru (`deploy/install.sh`) a v Chromiu přes Apache.
+  - Nechané beze změny (nízké riziko, za bránou): `request_is_https` věří X-Forwarded-Proto
+    (jen zpřísní cookie), `must_change_secret` hlídá jen klient, `hr.php`/`atas.php` přijmou
+    tělo až do `post_max_size`, `install.sh` nezálohuje data před aktualizací (kód data nemění).
+- Předtím (nástřel náhledu z ATAS, 22. 11. 2026). Uživatel: „indikátor pro atas X, který
   vyexportuje data a udělá mi nástřel třeba na weekly náhled nebo daily“.
   - Indikátor `static/atas/TradingDeskDraft.cs` (`TradingDeskDraft : Indicator`, bez WPF, kvůli
     ATAS X) ve stejné DLL jako zóny. Výpočty jsou čisté a bez API ATAS v
@@ -291,7 +317,7 @@ Apache předinstalovaný není. Nainstaluje ho `sudo bash deploy/install.sh`, al
 aktualizace na lokálním Apachi v kontejneru. **Nikdy ne na ostrém serveru.**
 
 ```bash
-# Trading Desk: 147 testů, asi minuta a půl (1 skip bez pypdf)
+# Trading Desk: 151 testů, asi minuta a půl (1 skip bez pypdf)
 python3 -m unittest discover -s tests
 for f in tests/*.js; do node "$f"; done
 php -l api.php            # a další změněné PHP soubory

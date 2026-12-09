@@ -13,10 +13,14 @@ function file_not_found(string $message, int $status = 404): never
 
 function send_image(string $contents, string $mime, string $name, string $cache): never
 {
+    // Prohlížeč nesmí typ odhadovat podle obsahu, obrázek zůstane obrázkem.
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: no-referrer');
     if ($mime === 'image/svg+xml') {
         // SVG otevřené přímo v prohlížeči nesmí nic spustit ani načíst zvenku (je vyčištěné už při nahrání).
         header("Content-Security-Policy: default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox");
-        header('X-Content-Type-Options: nosniff');
+    } else {
+        header("Content-Security-Policy: default-src 'none'; sandbox");
     }
     header('Content-Type: ' . $mime);
     header('Content-Length: ' . strlen($contents));

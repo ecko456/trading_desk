@@ -339,6 +339,8 @@ class StaticAppTests(unittest.TestCase):
         conf = (ROOT / "deploy" / "apache-trading.conf").read_text(encoding="utf-8")
         router = (ROOT / "router.php").read_text(encoding="utf-8")
         self.assertIn('|data|lib|bin|', conf)
+        self.assertIn('^(bootstrap|router)\\.php$', conf)
+        self.assertIn("'bootstrap.php'", router)
         self.assertIn("lib|bin", router)
         for directory in ("lib", "bin", "data"):
             self.assertIn("Require all denied", (ROOT / directory / ".htaccess").read_text(encoding="utf-8"))

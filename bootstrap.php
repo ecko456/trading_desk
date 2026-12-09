@@ -693,7 +693,7 @@ function security_headers(): void
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: SAMEORIGIN');
     header('Referrer-Policy: no-referrer');
-    header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'self'");
+    header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'");
     if (request_is_https()) {
         header('Strict-Transport-Security: max-age=15552000');
     }
@@ -1064,7 +1064,7 @@ function save_plan(array $data): array
                 [$low, $high] = [$high, $low];
             }
             $zoneStatement->execute([
-                $id, $index, value($zone, 'name', ''), value($zone, 'direction', ''), $low, $high,
+                $id, $index, value($zone, 'name', ''), enum_value(value($zone, 'direction', ''), ['long', 'short', 'both']), $low, $high,
                 value($zone, 'priority', ''), value($zone, 'source', ''), value($zone, 'invalidation', ''),
                 value($zone, 'trigger', ''), nullable_float(value($zone, 'stop_loss')), nullable_float(value($zone, 'tp1')),
                 nullable_float(value($zone, 'tp2')), nullable_float(value($zone, 'rr')), value($zone, 'status', 'planned'),
@@ -1100,7 +1100,7 @@ function save_plan(array $data): array
                 continue;
             }
             $ideaStatement->execute([
-                $id, $index, value($idea, 'name', ''), value($idea, 'direction', ''), value($idea, 'zone_name', ''),
+                $id, $index, value($idea, 'name', ''), enum_value(value($idea, 'direction', ''), ['long', 'short']), value($idea, 'zone_name', ''),
                 value($idea, 'trigger', ''), nullable_float(value($idea, 'entry_price')), nullable_float(value($idea, 'stop_loss')),
                 nullable_float(value($idea, 'tp1')), nullable_float(value($idea, 'tp2')), nullable_float(value($idea, 'final_tp')),
                 nullable_float(value($idea, 'rr')), value($idea, 'status', 'waiting'), value($idea, 'notes', ''),
